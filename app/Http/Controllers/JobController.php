@@ -7,13 +7,22 @@ use App\Imports\JobsImport;
 use Maatwebsite\Excel\Facades\Excel;
 use Illuminate\Http\Request;
 
+
 class JobController extends Controller
 {
     public function index(Request $request)
     {
-        $search = $request->input('search');
+        $search = trim((string) $request->input('search', ''));
 
-        $jobs = Job::paginate();
+        $jobs = Job::query()
+            ->when($search !== '', function ($query) use ($search) {
+                $query->where(function ($query) use ($search) {
+                    $query->where('title', 'like', "% . $search . %")
+                    ->orWhere('company', 'like', "% . $search . %");
+                });
+            })
+            ->paginate(10)
+            ->withQueryString();
 
         return view('jobs.index', compact('jobs', 'search'));
     }
